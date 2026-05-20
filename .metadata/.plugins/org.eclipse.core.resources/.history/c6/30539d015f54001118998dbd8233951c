@@ -1,0 +1,275 @@
+package com.app.controller;
+
+import com.app.Entity.User;
+import com.app.Service.EmailService;
+import com.app.Service.OtpService;
+import com.app.repository.UserRepository;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+import javax.servlet.http.HttpSession;
+
+@Controller
+public class LoginController {
+
+    @Autowired
+    private EmailService emailService;
+
+    @Autowired
+    private OtpService otpService;
+
+    @Autowired
+    private UserRepository userRepo;
+
+    // ====================================
+    // LOGIN PAGE
+    // ====================================
+    @GetMapping("/login")
+    public String loginPage(HttpSession session) {
+
+        // already login
+        if (session.getAttribute("user") != null) {
+            return "redirect:/books";
+        }
+
+        return "login";
+    }
+
+    // ====================================
+    // LOGIN PROCESS
+    // ====================================
+    @PostMapping("/login")
+    public String loginUser(@RequestParam String email,
+                            @RequestParam String password,
+                            HttpSession session,
+                            Model model) {
+
+        return userRepo.findByEmailAndPassword(email, password)
+
+                .map(user -> {
+
+                    // GENERATE OTP
+                    String otp =
+                            otpService.generateOtp(email);
+
+                    // SEND OTP MAIL
+                    emailService.sendOtpEmail(user, otp);
+
+                    // TEMP USER SESSION
+                    session.setAttribute("tempUser", user);
+
+                    return "redirect:/otp";
+                })
+
+                .orElseGet(() -> {
+
+                    model.addAttribute("error",
+                            "❌ Invalid Email or Password!");
+
+                    return "login";
+                });
+    }
+
+    // ====================================
+    // OTP PAGE
+    // ====================================
+    @GetMapping("/otp")
+    public String otpPage(HttpSession session) {
+
+        if (session.getAttribute("tempUser") == null) {
+            return "redirect:/login";
+        }
+
+        return "otp";
+    }
+
+    // ====================================
+    // VERIFY OTP
+    // ====================================
+    @PostMapping("/verify-otp")
+    public String verifyOtp(@RequestParam String otp,
+                            HttpSession session,
+                            Model model) {
+
+        User user =
+                (User) session.getAttribute("tempUser");
+
+        // SESSION CHECK
+        if (user == null) {
+            return "redirect:/login";
+        }
+
+        // EMPTY OTP CHECK
+        if (otp == null || otp.trim().isEmpty()) {
+
+            model.addAttribute("error",
+                    "❌ Please enter OTP!");
+
+            return "otp";
+        }
+
+        // VERIFY OTP
+        boolean valid =
+                otpService.verifyOtp(user.getEmail(), otp);
+
+        if (valid) {
+
+            // FINAL LOGIN SESSION
+            session.setAttribute("user", user);
+
+            // LOGIN TIME
+            session.setAttribute("loginTime",
+                    LocalDateTime.now());
+
+            // REMOVE TEMP USER
+            session.removeAttribute("tempUser");
+
+            // REDIRECT TO BOOK DASHBOARD
+            return "redirect:/books";
+        }
+
+        model.addAttribute("error",
+                "❌ Invalid or Expired OTP!");
+
+        return "otp";
+    }
+
+    // ====================================
+    // FORGOT PASSWORD PAGE
+    // ====================================
+    @GetMapping("/forgot")
+    public String forgotPage() {
+        return "forgot";
+    }
+
+    // ====================================
+    // SEND RESET LINK
+    // ====================================
+    @PostMapping("/forgot")
+    public String forgotPassword(@RequestParam String email,
+                                 @RequestParam String mobile,
+                                 RedirectAttributes ra) {
+
+        Optional<User> optionalUser =
+                userRepo.findByEmail(email);
+
+        if (optionalUser.isPresent()) {
+
+            User user = optionalUser.get();
+
+            // MOBILE VALIDATION
+            if (!user.getMobile().equals(mobile)) {
+
+                ra.addFlashAttribute("error",
+                        "❌ Mobile Number Not Matched!");
+
+                return "redirect:/forgot";
+            }
+
+            // GENERATE TOKEN
+            String token =
+                    otpService.generateOtp(email);
+
+            // RESET LINK
+            String resetLink =
+                    "http://localhost:8080/reset-password?email="
+                            + email
+                            + "&token="
+                            + token;
+
+            // SEND EMAIL
+            emailService.sendResetLink(user, resetLink);
+
+            ra.addFlashAttribute("msg",
+                    "✅ Reset Link Sent Successfully!");
+
+            return "redirect:/login";
+        }
+
+        ra.addFlashAttribute("error",
+                "❌ Email Not Found!");
+
+        return "redirect:/forgot";
+    }
+
+    // ====================================
+    // RESET PASSWORD PAGE
+    // ====================================
+    @GetMapping("/reset-password")
+    public String resetPasswordPage(
+            @RequestParam String email,
+            @RequestParam String token,
+            Model model) {
+
+        model.addAttribute("email", email);
+
+        model.addAttribute("token", token);
+
+        return "reset-password";
+    }
+
+    // ====================================
+    // UPDATE PASSWORD
+    // ====================================
+    @PostMapping("/reset-password")
+    public String updatePassword(
+            @RequestParam String email,
+            @RequestParam String token,
+            @RequestParam String newPassword,
+            RedirectAttributes ra) {
+
+        // VERIFY TOKEN
+        boolean valid =
+                otpService.verifyOtp(email, token);
+
+        if (!valid) {
+
+            ra.addFlashAttribute("error",
+                    "❌ Invalid Or Expired Link!");
+
+            return "redirect:/forgot";
+        }
+
+        Optional<User> optionalUser =
+                userRepo.findByEmail(email);
+
+        if (optionalUser.isPresent()) {
+
+            User user = optionalUser.get();
+
+            // UPDATE PASSWORD
+            user.setPassword(newPassword);
+
+            userRepo.save(user);
+
+            ra.addFlashAttribute("msg",
+                    "✅ Password Updated Successfully!");
+
+            return "redirect:/login";
+        }
+
+        ra.addFlashAttribute("error",
+                "❌ User Not Found!");
+
+        return "redirect:/forgot";
+    }
+
+    // ====================================
+    // LOGOUT
+    // ====================================
+    @GetMapping("/logout")
+    public String logout(HttpSession session) {
+
+        session.invalidate();
+
+        // LANDING PAGE
+        return "redirect:/";
+    }
+}

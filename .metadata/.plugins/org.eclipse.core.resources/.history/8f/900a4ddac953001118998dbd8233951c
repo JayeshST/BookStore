@@ -1,0 +1,61 @@
+package com.app.repository;
+
+public class OtpService {
+
+	
+	package com.app.service;
+
+	import org.springframework.stereotype.Service;
+
+	import java.time.LocalDateTime;
+	import java.util.HashMap;
+	import java.util.Map;
+	import java.util.Random;
+
+	@Service
+	public class OtpService {
+
+	    private Map<String, OtpModel> otpStore = new HashMap<>();
+
+	    // GENERATE OTP
+	    public String generateOtp(String email) {
+
+	        String otp = String.valueOf(1000 + new Random().nextInt(9000));
+
+	        OtpModel model = new OtpModel();
+	        model.setEmail(email);
+	        model.setOtp(otp);
+	        model.setExpiryTime(LocalDateTime.now().plusMinutes(1));
+
+	        otpStore.put(email, model);
+
+	        return otp;
+	    }
+
+	    // VERIFY OTP
+	    public boolean verifyOtp(String email, String inputOtp) {
+
+	        OtpModel model = otpStore.get(email);
+
+	        if (model == null) return false;
+
+	        if (model.getAttempts() >= 3) return false;
+
+	        model.setAttempts(model.getAttempts() + 1);
+
+	        if (LocalDateTime.now().isAfter(model.getExpiryTime())) {
+	            otpStore.remove(email);
+	            return false;
+	        }
+
+	        if (model.getOtp().equals(inputOtp)) {
+	            otpStore.remove(email);
+	            return true;
+	        }
+
+	        return false;
+	    }
+	}
+	
+	
+}

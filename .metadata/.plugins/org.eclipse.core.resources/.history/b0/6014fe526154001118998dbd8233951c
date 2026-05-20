@@ -1,0 +1,224 @@
+package com.app.controller;
+
+import com.app.Entity.Book;
+import com.app.Entity.CartItem;
+import com.app.Service.CartService;
+import com.app.repository.BookRepository;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.*;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import javax.servlet.http.HttpSession;
+import java.util.Optional;
+
+@Controller
+public class BookController {
+
+    @Autowired
+    private BookRepository repo;
+
+    @Autowired
+    private CartService cartService;
+
+    // =====================================
+    // BOOK LIST PAGE
+    // =====================================
+    @GetMapping("/books")
+    public String home(@RequestParam(defaultValue = "0") int page,
+                       @RequestParam(defaultValue = "8") int size,
+                       Model model,
+                       HttpSession session) {
+
+        if (session.getAttribute("user") == null) {
+            return "redirect:/login";
+        }
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Page<Book> bookPage = repo.findAll(pageable);
+
+        model.addAttribute("books", bookPage.getContent());
+        model.addAttribute("currentPage", page);
+        model.addAttribute("totalPages", bookPage.getTotalPages());
+
+        model.addAttribute("book", new Book());
+
+        model.addAttribute("user", session.getAttribute("user"));
+        model.addAttribute("loginTime", session.getAttribute("loginTime"));
+
+        // ✅ ADD THIS LINE HERE
+        model.addAttribute("startTime", session.getAttribute("loginStartTime"));
+      //  model.addAttribute("startTime", session.getAttribute("loginStartTime"));
+        return "index";
+    }
+
+    // =====================================
+    // SAVE BOOK
+    // =====================================
+    @PostMapping("/save")
+    public String saveBook(@ModelAttribute Book book,
+                           RedirectAttributes ra) {
+
+        if (book.getTitle() == null ||
+                book.getTitle().isEmpty() ||
+                book.getAuthor() == null ||
+                book.getAuthor().isEmpty()) {
+
+            ra.addFlashAttribute("error",
+                    "❌ Title and Author required!");
+
+            return "redirect:/books";
+        }
+
+        if (book.getPrice() <= 0) {
+
+            ra.addFlashAttribute("error",
+                    "❌ Price must be greater than 0!");
+
+            return "redirect:/books";
+        }
+
+        repo.save(book);
+
+        ra.addFlashAttribute("success",
+                "✅ Book saved successfully!");
+
+        return "redirect:/books";
+    }
+
+    // =====================================
+    // DELETE BOOK
+    // =====================================
+    @GetMapping("/delete/{id}")
+    public String deleteBook(@PathVariable Long id,
+                             RedirectAttributes ra) {
+
+        repo.deleteById(id);
+
+        ra.addFlashAttribute("success",
+                "🗑️ Book deleted successfully!");
+
+        return "redirect:/books";
+    }
+
+ // =====================================
+ // EDIT BOOK (FIXED VERSION)
+ // =====================================
+ @GetMapping("/edit/{id}")
+ public String editBook(@PathVariable Long id,
+                        @RequestParam(defaultValue = "0") int page,
+                        Model model,
+                        HttpSession session,
+                        RedirectAttributes ra) {
+
+     // 🔒 LOGIN CHECK
+     if (session.getAttribute("user") == null) {
+         return "redirect:/login";
+     }
+
+     // 📦 FIND BOOK
+     Optional<Book> bookOpt = repo.findById(id);
+
+     if (bookOpt.isEmpty()) {
+         ra.addFlashAttribute("error", "❌ Book not found!");
+         return "redirect:/books";
+     }
+
+     // 📄 LOAD PAGINATION (KEEP CURRENT PAGE INSTEAD OF RESET 0)
+     Pageable pageable = PageRequest.of(page, 8, Sort.by("id").descending());
+     Page<Book> bookPage = repo.findAll(pageable);
+
+     // 🧠 SEND DATA TO VIEW
+     model.addAttribute("book", bookOpt.get());
+     model.addAttribute("books", bookPage.getContent());
+
+     model.addAttribute("currentPage", page);
+     model.addAttribute("totalPages", bookPage.getTotalPages());
+
+     model.addAttribute("user", session.getAttribute("user"));
+     model.addAttribute("loginTime", session.getAttribute("loginTime"));
+
+     return "index";
+ }
+    // =====================================
+    // BOOK DETAILS PAGE
+    // =====================================
+    @GetMapping("/book/{id}")
+    public String bookDetails(@PathVariable Long id,
+                              Model model,
+                              RedirectAttributes ra,
+                              HttpSession session) {
+
+        if (session.getAttribute("user") == null) {
+            return "redirect:/login";
+        }
+
+        Optional<Book> bookOpt = repo.findById(id);
+
+        if (bookOpt.isPresent()) {
+
+            Book book = bookOpt.get();
+
+            CartItem item = new CartItem();
+
+            item.setBookId(book.getId());
+            item.setTitle(book.getTitle());
+            item.setPrice(book.getPrice());
+
+            model.addAttribute("item", item);
+
+            model.addAttribute("book", book);
+
+            return "book-details";
+        }
+
+        ra.addFlashAttribute("error",
+                "❌ Book not found!");
+
+        return "redirect:/books";
+    }
+
+    // =====================================
+    // ADD TO CART
+    // =====================================
+    @PostMapping("/add-to-cart")
+    public String addToCart(@ModelAttribute CartItem item,
+                            RedirectAttributes ra) {
+
+        if (item.getAddress() == null ||
+                item.getAddress().isEmpty()) {
+
+            ra.addFlashAttribute("error",
+                    "❌ Address required!");
+
+            return "redirect:/book/" + item.getBookId();
+        }
+
+        cartService.addToCart(item);
+
+        ra.addFlashAttribute("success",
+                "🛒 Added to cart!");
+
+        return "redirect:/cart";
+    }
+
+    // =====================================
+    // CART PAGE
+    // =====================================
+    @GetMapping("/cart")
+    public String cart(Model model,
+                       HttpSession session) {
+
+        if (session.getAttribute("user") == null) {
+            return "redirect:/login";
+        }
+
+        model.addAttribute("cart",
+                cartService.getCart());
+
+        return "cart";
+    }
+}

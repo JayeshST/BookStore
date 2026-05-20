@@ -1,0 +1,13 @@
+eclipse.preferences.version=1
+encoding//src/main/java=UTF-8
+encoding//src/main/resources=UTF-8
+encoding//src/main/resources/templates/book-details.html=UTF-8
+encoding//src/main/resources/templates/cart.html=UTF-8
+encoding//src/main/resources/templates/forgot.html=UTF-8
+encoding//src/main/resources/templates/home.html=UTF-8
+encoding//src/main/resources/templates/index.html=UTF-8
+encoding//src/main/resources/templates/login.html=UTF-8
+encoding//src/main/resources/templates/otp.html=UTF-8
+encoding//src/main/resources/templates/reset-password.html=UTF-8
+encoding//src/test/java=UTF-8
+encoding/<project>=UTF-8

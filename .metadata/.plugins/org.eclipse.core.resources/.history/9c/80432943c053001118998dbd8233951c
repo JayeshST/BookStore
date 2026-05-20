@@ -1,0 +1,168 @@
+package com.app.controller;
+import jakarta.servlet.http.HttpSession;
+import com.app.Entity.Book;
+import com.app.Entity.CartItem;
+import com.app.*;
+import com.app.repository.BookRepository;
+import com.app.Service.CartService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.web.bind.annotation.RequestParam;
+
+
+
+
+import java.util.Optional;
+
+@Controller
+public class BookController {
+
+    @Autowired
+    private BookRepository repo;
+
+    @Autowired
+    private CartService cartService;
+
+    // =========================
+    // HOME PAGE (BOOK LIST)
+    // =========================
+    @GetMapping("/")
+    public String home(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(required = false) String keyword,
+            Model model) {
+
+        int size = 8;
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+
+        Page<Book> bookPage;
+
+        if (keyword != null && !keyword.isEmpty()) {
+            bookPage = repo.findByTitleContainingIgnoreCaseOrAuthorContainingIgnoreCase(
+                    keyword, keyword, pageable
+            );
+        } else {
+            bookPage = repo.findAll(pageable);
+        }
+
+        model.addAttribute("books", bookPage.getContent());
+        model.addAttribute("currentPage", page);
+        model.addAttribute("totalPages", bookPage.getTotalPages());
+        model.addAttribute("keyword", keyword);
+
+        model.addAttribute("book", new Book());
+
+        return "index";
+    }
+
+    // =========================
+    // SAVE / UPDATE BOOK
+    // =========================
+    @PostMapping("/save")
+    public String saveBook(@ModelAttribute Book book, RedirectAttributes ra) {
+
+        if (book.getTitle() == null || book.getTitle().isEmpty() ||
+            book.getAuthor() == null || book.getAuthor().isEmpty()) {
+
+            ra.addFlashAttribute("error", "❌ Title and Author cannot be empty!");
+            return "redirect:/";
+        }
+
+        if (book.getPrice() <= 0) {
+            ra.addFlashAttribute("error", "❌ Price must be greater than 0!");
+            return "redirect:/";
+        }
+
+        repo.save(book);
+
+        ra.addFlashAttribute("success", "✅ Book saved successfully!");
+        return "redirect:/";
+    }
+
+    // =========================
+    // DELETE BOOK
+    // =========================
+    @GetMapping("/delete/{id}")
+    public String deleteBook(@PathVariable Long id, RedirectAttributes ra) {
+        repo.deleteById(id);
+        ra.addFlashAttribute("success", "🗑️ Book deleted successfully!");
+        return "redirect:/";
+    }
+
+    // =========================
+    // EDIT BOOK
+    // =========================
+    @GetMapping("/edit/{id}")
+    public String editBook(@PathVariable Long id, Model model, RedirectAttributes ra) {
+
+        Optional<Book> book = repo.findById(id);
+
+        if (book.isPresent()) {
+            model.addAttribute("book", book.get());
+            model.addAttribute("books", repo.findAll());
+            return "index";
+        }
+
+        ra.addFlashAttribute("error", "❌ Book not found!");
+        return "redirect:/";
+    }
+
+    // =========================
+    // BOOK DETAILS PAGE
+    // =========================
+    @GetMapping("/book/{id}")
+    public String bookDetails(@PathVariable Long id, Model model, RedirectAttributes ra) {
+
+        Optional<Book> bookOpt = repo.findById(id);
+
+        if (bookOpt.isPresent()) {
+
+            Book book = bookOpt.get();
+
+            CartItem item = new CartItem();
+            item.setBookId(book.getId());
+            item.setTitle(book.getTitle());
+            item.setPrice(book.getPrice());
+
+            model.addAttribute("item", item);
+            return "book-details";
+        }
+
+        ra.addFlashAttribute("error", "❌ Book not found!");
+        return "redirect:/";
+    }
+
+    // =========================
+    // ADD TO CART
+    // =========================
+    @PostMapping("/add-to-cart")
+    public String addToCart(@ModelAttribute CartItem item, RedirectAttributes ra) {
+
+        if (item.getAddress() == null || item.getAddress().isEmpty()) {
+            ra.addFlashAttribute("error", "❌ Address is required!");
+            return "redirect:/";
+        }
+
+        cartService.addToCart(item);
+
+        ra.addFlashAttribute("success", "🛒 Added to cart successfully!");
+        return "redirect:/cart";
+    }
+
+    // =========================
+    // CART PAGE
+    // =========================
+    @GetMapping("/cart")
+    public String cart(Model model) {
+        model.addAttribute("cart", cartService.getCart());
+        return "cart";
+    }
+}

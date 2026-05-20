@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>ग्रंथालय  जळगाव- पुस्तक तपशील</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+<div class="container mt-5">
+
+    <h2>📖 पुस्तक तपशील</h2>
+
+    <div class="card p-4">
+
+        <h4 th:text="${item.title}"></h4>
+        <p>Price: ₹<span th:text="${item.price}"></span></p>
+
+        <form action="/add-to-cart" method="post" th:object="${item}">
+
+            <input type="hidden" th:field="*{bookId}">
+            <input type="hidden" th:field="*{title}">
+            <input type="hidden" th:field="*{price}">
+
+            <div class="mb-3">
+                <label>Delivery Address</label>
+                <textarea class="form-control" th:field="*{address}" required></textarea>
+            </div>
+
+            <button class="btn btn-success">Add to Cart</button>
+
+        </form>
+
+    </div>
+
+</div>
+
+</body>
+</html>

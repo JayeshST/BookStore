@@ -1,0 +1,52 @@
+package com.app.Service;
+
+	import org.springframework.beans.factory.annotation.Autowired;
+	import org.springframework.mail.SimpleMailMessage;
+	import org.springframework.mail.javamail.JavaMailSender;
+	import org.springframework.stereotype.Service;
+
+	import com.app.Entity.User;
+
+	import java.time.LocalDateTime;
+
+	@Service
+	public class EmailService {
+
+	    @Autowired
+	    private JavaMailSender mailSender;
+
+	    public void sendLoginSuccessEmail(User user) {
+
+	        SimpleMailMessage message = new SimpleMailMessage();
+
+	        message.setFrom("yourappemail@gmail.com");
+	        message.setTo(user.getEmail());
+	        message.setSubject("Login Successful - ग्रंथालय System");
+	        String body =
+	                "You have successfully logged into ग्रंथालय application.\n\n" +
+
+	                "Login Details:\n" +
+	                "Name: " + user.getFullName() + "\n" +
+	                "Email: " + user.getEmail() + "\n" +
+	                "Time: " + LocalDateTime.now() + "\n\n" +
+
+	                "If this was not you, please contact support immediately.\n\n" +
+
+	                "--------------------------------------\n" +
+	                "📍 आपला विश्वासू:" +
+	                "Owner: Jayesh Thombare\n" +
+	                "Address: Maharashtra, India\n" +
+	                "Support Email: support@granthalay.com\n\n" +
+
+	                "© 2026 ग्रंथालय. All Rights Reserved.\n" +
+	                "--------------------------------------\n\n" +
+
+	                "Thank you,\n" +
+	                "ग्रंथालय Team";
+	        message.setText(body);
+
+	        mailSender.send(message);
+	    }
+	}
+	
+

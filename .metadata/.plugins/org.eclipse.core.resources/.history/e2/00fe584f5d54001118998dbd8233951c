@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>OTP Verification</title>
+</head>
+
+<body class="bg-light">
+
+<div class="container mt-5" style="max-width: 400px;">
+
+    <h3>🔐 OTP Verification</h3>
+
+    <form method="post" action="/verify-otp">
+
+        <input type="text" name="otp" class="form-control" placeholder="Enter 4 digit OTP" required>
+
+        <button class="btn btn-success mt-3 w-100">Verify OTP</button>
+
+    </form>
+
+    <div th:if="${error}" class="text-danger mt-2">
+        <span th:text="${error}"></span>
+    </div>
+
+</div>
+
+</body>
+</html>

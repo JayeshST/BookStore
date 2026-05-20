@@ -1,0 +1,19 @@
+package com.app.Entity;
+
+
+	
+	package com.app.model;
+
+	import java.time.LocalDateTime;
+
+	public class OtpModel {
+
+	    private String email;
+	    private String otp;
+	    private LocalDateTime expiryTime;
+	    private int attempts = 0;
+
+	    // getters & setters
+	}
+	
+}

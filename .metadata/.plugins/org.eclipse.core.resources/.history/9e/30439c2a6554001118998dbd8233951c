@@ -1,0 +1,117 @@
+package com.app.Service;
+
+import com.app.Entity.User;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+
+@Service
+public class EmailService {
+
+    @Autowired
+    private JavaMailSender mailSender;
+
+    private static final String FROM_EMAIL = "yourappemail@gmail.com";
+    private static final String APP_NAME = "ग्रंथालय System";
+    private static final String OWNER = "Jayesh Thombare";
+    private static final String SUPPORT_EMAIL = "projectsupport.jayesh@gmail.com";
+
+    // =====================================================
+    // COMMON METHOD (REDUCES CODE DUPLICATION)
+    // =====================================================
+    private void sendEmail(String to, String subject, String body) {
+
+        SimpleMailMessage message = new SimpleMailMessage();
+
+        message.setFrom(FROM_EMAIL);
+        message.setTo(to);
+        message.setSubject(subject);
+        message.setText(body);
+
+        mailSender.send(message);
+    }
+
+    // =====================================================
+    // LOGIN SUCCESS EMAIL
+    // =====================================================
+    public void sendLoginSuccessEmail(User user) {
+
+        String body =
+                "✅ Login Successful - " + APP_NAME + "\n\n" +
+
+                "📌 Login Details:\n" +
+                "Name  : " + user.getFullName() + "\n" +
+                "Email : " + user.getEmail() + "\n" +
+                "Time  : " + LocalDateTime.now() + "\n\n" +
+
+                "⚠ If this was not you, please secure your account immediately.\n\n" +
+
+                "--------------------------------------\n" +
+                "📍 Owner  : " + OWNER + "\n" +
+                "📧 Support: " + SUPPORT_EMAIL + "\n" +
+                "--------------------------------------\n\n" +
+
+                "© 2026 " + APP_NAME;
+
+        sendEmail(user.getEmail(),
+                "Login Successful - " + APP_NAME,
+                body);
+    }
+
+    // =====================================================
+    // OTP EMAIL
+    // =====================================================
+    public void sendOtpEmail(User user, String otp) {
+
+        String body =
+                "🔐 OTP Verification - " + APP_NAME + "\n\n" +
+
+                "Hello " + user.getFullName() + ",\n\n" +
+                "Your OTP is: " + otp + "\n\n" +
+
+                "⚠ Valid only for 1 minute.\n\n" +
+
+                "Do not share this OTP with anyone.\n\n" +
+
+                "--------------------------------------\n" +
+                "📍 " + OWNER + "\n" +
+                "--------------------------------------\n\n" +
+
+                "© 2026 " + APP_NAME;
+
+        sendEmail(user.getEmail(),
+                "OTP Verification - " + APP_NAME,
+                body);
+    }
+
+    // =====================================================
+    // PASSWORD RESET LINK EMAIL
+    // =====================================================
+    public void sendResetLink(User user, String link) {
+
+        String body =
+                "🔑 Password Reset Request - " + APP_NAME + "\n\n" +
+
+                "Hello " + user.getFullName() + ",\n\n" +
+                "We received a request to reset your password.\n\n" +
+
+                "Click below link to reset password:\n" +
+                link + "\n\n" +
+
+                "⚠ If this was not you, ignore this email.\n\n" +
+
+                "--------------------------------------\n" +
+                "📍 " + OWNER + "\n" +
+                "📧 Support: " + SUPPORT_EMAIL + "\n" +
+                "--------------------------------------\n\n" +
+
+                "© 2026 " + APP_NAME;
+
+        sendEmail(user.getEmail(),
+                "Password Reset - " + APP_NAME,
+                body);
+    }
+}
