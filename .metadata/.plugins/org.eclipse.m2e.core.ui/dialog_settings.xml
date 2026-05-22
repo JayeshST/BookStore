@@ -2,6 +2,7 @@
 <section name="Workbench">
 	<section name="MavenProjectImportWizardPage">
 		<list key="rootDirectory">
+			<item value="H:\PG-DAC\Web Based Java\WBT_SpringBoot_RestAPI\BookStore"/>
 			<item value="H:\PG-DAC\Web Based Java\Java Practice_2026\bookstore"/>
 		</list>
 		<list key="projectNameTemplate">
